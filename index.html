@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thesis Throwdown</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, update, push, remove }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCqgBwKxC8Qo9_Q66_evX13Qhpp9NFAxho",
+  authDomain: "thesis-throwdown.firebaseapp.com",
+  databaseURL: "https://thesis-throwdown-default-rtdb.firebaseio.com",
+  projectId: "thesis-throwdown",
+  storageBucket: "thesis-throwdown.firebasestorage.app",
+  messagingSenderId: "933946194504",
+  appId: "1:933946194504:web:66f9cb855416bd159fb67d"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+window._db  = db;
+window._ref = ref;
+window._set = set;
+window._get = get;
+window._onValue  = onValue;
+window._update   = update;
+window._push     = push;
+window._remove   = remove;
+window._firebaseReady = true;
+window.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<style>
+:root {
+  --ink:   #1a1208;
+  --gold:  #c9922a;
+  --goldL: #f5c518;
+  --dark:  #1c1f2a;
+  --red:   #b83232;
+  --green: #2a6048;
+  --cream: #f7f2e8;
+  --warm:  #ede5d4;
+  --border:#d4c9b0;
+  --muted: #8a7f6e;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--dark);color:var(--cream);min-height:100vh;}
+
+/* screens */
+.screen{display:none;min-height:100vh;flex-direction:column;}
+.screen.active{display:flex;}
+
+/* topbar */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:13px 24px;
+  background:rgba(0,0,0,.35);border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0;}
+.logo{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:900;color:var(--goldL);letter-spacing:.04em;}
+.pill{background:var(--gold);color:var(--ink);font-size:.7rem;font-weight:700;padding:4px 14px;
+  border-radius:20px;text-transform:uppercase;letter-spacing:.08em;}
+.mode-lbl{font-size:.72rem;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.1em;}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 26px;border-radius:6px;border:none;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;transition:all .15s;}
+.btn-gold{background:var(--gold);color:var(--ink);}
+.btn-gold:hover{background:var(--goldL);transform:translateY(-1px);}
+.btn-outline{background:transparent;color:var(--cream);border:1.5px solid rgba(255,255,255,.3);}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold);}
+.btn-red{background:var(--red);color:#fff;}
+.btn-green{background:var(--green);color:#fff;}
+.btn-sm{padding:7px 16px;font-size:.78rem;}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;}
+
+/* inputs */
+input[type=text],textarea,select{width:100%;
+  background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.15);
+  border-radius:8px;padding:11px 15px;color:var(--cream);
+  font-family:'DM Sans',sans-serif;font-size:.92rem;transition:border-color .15s;resize:vertical;}
+input[type=text]:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold);}
+textarea{min-height:90px;}
+label{display:block;font-size:.72rem;font-weight:600;text-transform:uppercase;
+  letter-spacing:.08em;color:rgba(255,255,255,.45);margin-bottom:5px;}
+select option{background:var(--dark);}
+
+/* card */
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:22px;}
+
+/* progress */
+.prog-bar{height:3px;background:rgba(255,255,255,.08);}
+.prog-fill{height:100%;background:var(--gold);transition:width .4s;}
+
+/* helpers */
+.flex-end{display:flex;justify-content:flex-end;gap:10px;}
+.flex-row{display:flex;align-items:center;gap:10px;}
+.divider{border:none;border-top:1px solid rgba(255,255,255,.1);margin:18px 0;}
+.hint{font-size:.75rem;color:rgba(255,255,255,.32);margin-top:5px;}
+.section-title{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;margin-bottom:14px;}
+.no-items{text-align:center;color:rgba(255,255,255,.3);font-style:italic;padding:18px 0;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeUp .32s ease both;}
+@keyframes pop{0%{transform:scale(.85);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .4s ease both;}
+
+/* ── LANDING ── */
+#s-land{align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 30% 40%,rgba(201,146,42,.13) 0%,transparent 60%),
+             radial-gradient(ellipse at 70% 70%,rgba(42,96,72,.1) 0%,transparent 55%), var(--dark);}
+.land-wrap{text-align:center;padding:40px 20px;max-width:640px;}
+.eyebrow{font-size:.7rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:18px;}
+.big-title{font-family:'Playfair Display',serif;font-size:clamp(3rem,9vw,5.5rem);font-weight:900;line-height:1;color:#fff;}
+.big-sub{font-family:'Playfair Display',serif;font-size:clamp(1.4rem,4vw,2.4rem);font-weight:700;font-style:italic;color:var(--goldL);margin-bottom:22px;}
+.land-desc{color:rgba(255,255,255,.5);font-size:.92rem;margin-bottom:30px;line-height:1.65;}
+.land-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+
+/* ── TEACHER SETUP ── */
+#s-setup{}
+.setup-body{flex:1;padding:28px;max-width:740px;margin:0 auto;width:100%;}
+.setup-body h2{font-family:'Playfair Display',serif;font-size:1.7rem;margin-bottom:4px;}
+.setup-sub{color:rgba(255,255,255,.4);font-size:.85rem;margin-bottom:26px;}
+.field-grp{margin-bottom:20px;}
+.type-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;}
+.tbtn{padding:7px 17px;border-radius:20px;border:1.5px solid rgba(255,255,255,.2);
+  background:transparent;color:rgba(255,255,255,.5);font-family:'DM Sans',sans-serif;
+  font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s;}
+.tbtn.on{border-color:var(--gold);color:var(--goldL);background:rgba(201,146,42,.12);}
+.preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px;}
+.pcard{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);
+  border-radius:9px;padding:12px;cursor:pointer;transition:all .15s;}
+.pcard:hover{border-color:var(--gold);background:rgba(201,146,42,.08);}
+.pcard .pt{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px;}
+.pcard .pp{font-size:.8rem;color:rgba(255,255,255,.6);font-style:italic;line-height:1.4;}
+.badge-fix{background:rgba(184,50,50,.2);color:#e08080;}
+.badge-fill{background:rgba(42,96,72,.25);color:#80c8a0;}
+.rounds-list{display:flex;flex-direction:column;gap:9px;margin-bottom:14px;}
+.ritem{display:flex;align-items:flex-start;gap:11px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  border-radius:9px;padding:12px 14px;}
+.rnum{width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--ink);
+  font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.ritem-body{flex:1;}
+.ritem-body .rprev{font-size:.85rem;color:rgba(255,255,255,.65);margin-top:3px;font-style:italic;line-height:1.4;}
+.rbadge{display:inline-block;font-size:.6rem;font-weight:700;letter-spacing:.07em;
+  text-transform:uppercase;padding:2px 7px;border-radius:8px;margin-bottom:3px;}
+.icon-btn{width:26px;height:26px;border-radius:5px;border:1px solid rgba(255,255,255,.15);
+  background:transparent;color:rgba(255,255,255,.35);font-size:.8rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.icon-btn:hover{border-color:var(--red);color:var(--red);}
+
+/* room code display */
+.room-code-box{text-align:center;background:rgba(201,146,42,.12);border:2px solid var(--gold);
+  border-radius:12px;padding:22px;margin-bottom:24px;}
+.room-code-box .rc-label{font-size:.7rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.15em;color:var(--gold);margin-bottom:6px;}
+.room-code-box .rc-code{font-family:'Playfair Display',serif;font-size:3.5rem;font-weight:900;
+  color:#fff;letter-spacing:.15em;}
+.room-code-box .rc-url{font-size:.78rem;color:rgba(255,255,255,.45);margin-top:6px;}
+
+/* ── TEACHER GAME VIEW ── */
+#s-teacher{}
+.teacher-body{flex:1;padding:24px;max-width:860px;margin:0 auto;width:100%;}
+.prompt-bar{background:rgba(255,255,255,.06);border-left:3px solid var(--gold);
+  border-radius:0 9px 9px 0;padding:15px 20px;margin-bottom:22px;font-size:.95rem;
+  line-height:1.6;color:rgba(255,255,255,.88);}
+.prompt-bar strong{font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--gold);display:block;margin-bottom:5px;}
+.sub-feed{display:flex;flex-direction:column;gap:9px;margin-bottom:18px;min-height:60px;}
+.sub-item{display:flex;align-items:flex-start;gap:11px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  border-radius:9px;padding:12px 15px;animation:fadeUp .3s ease both;}
+.sub-team{font-size:.68rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--gold);width:54px;flex-shrink:0;padding-top:2px;}
+.sub-text{font-size:.9rem;color:rgba(255,255,255,.8);font-style:italic;line-height:1.45;flex:1;}
+.ringer-wrap{border-top:1px solid rgba(255,255,255,.1);padding-top:16px;margin-top:4px;}
+.ringer-lbl{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:7px;display:flex;align-items:center;gap:6px;}
+.ringer-lbl::before{content:'★';}
+.phase-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
+
+/* ── STUDENT JOIN ── */
+#s-join{align-items:center;justify-content:center;}
+.join-wrap{text-align:center;padding:40px 20px;max-width:480px;width:100%;}
+.join-wrap h2{font-family:'Playfair Display',serif;font-size:1.8rem;margin-bottom:6px;}
+.join-wrap p{color:rgba(255,255,255,.45);font-size:.88rem;margin-bottom:26px;}
+.join-wrap input{text-align:center;font-size:1.5rem;letter-spacing:.15em;
+  text-transform:uppercase;margin-bottom:14px;}
+
+/* ── STUDENT SUBMISSION ── */
+#s-student{}
+.student-body{flex:1;padding:26px;max-width:600px;margin:0 auto;width:100%;}
+.round-hdr{text-align:center;margin-bottom:22px;}
+.round-num-disp{font-size:.7rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:7px;}
+.prompt-disp{background:rgba(255,255,255,.07);border-left:3px solid var(--gold);
+  border-radius:0 9px 9px 0;padding:15px 20px;margin-bottom:22px;
+  font-size:.97rem;line-height:1.6;color:rgba(255,255,255,.9);}
+.prompt-disp .ptype{font-size:.62rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--gold);display:block;margin-bottom:6px;}
+.submitted-state{text-align:center;padding:28px 0;}
+.submitted-icon{font-size:3rem;margin-bottom:10px;}
+.submitted-msg{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;}
+.submitted-sub{color:rgba(255,255,255,.4);font-size:.85rem;margin-top:6px;}
+.waiting-dots span{display:inline-block;animation:blink 1.2s infinite;}
+.waiting-dots span:nth-child(2){animation-delay:.2s;}
+.waiting-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:0}40%{opacity:1}}
+
+/* ── VOTING — student ── */
+#s-svote{}
+.svote-body{flex:1;padding:22px;max-width:640px;margin:0 auto;width:100%;}
+.opt-list{display:flex;flex-direction:column;gap:11px;margin-bottom:22px;}
+.opt-card{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);
+  border-radius:11px;padding:17px 20px;cursor:pointer;transition:all .18s;text-align:left;}
+.opt-card:hover{border-color:var(--gold);background:rgba(201,146,42,.08);transform:translateY(-2px);}
+.opt-card.sel{border-color:var(--goldL);background:rgba(245,197,24,.12);}
+.opt-card.locked{cursor:default;transform:none!important;}
+.opt-letter{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.1);
+  border:1.5px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:700;color:rgba(255,255,255,.55);margin-bottom:10px;transition:all .18s;}
+.opt-card.sel .opt-letter{background:var(--gold);border-color:var(--gold);color:var(--ink);}
+.opt-text{font-size:.93rem;line-height:1.55;color:rgba(255,255,255,.85);font-style:italic;}
+.vote-instr{text-align:center;font-size:.8rem;color:rgba(255,255,255,.38);margin-bottom:18px;}
+
+/* ── REVEAL — projected ── */
+#s-reveal{}
+.reveal-body{flex:1;padding:24px;max-width:900px;margin:0 auto;width:100%;}
+.rev-opt{border-radius:11px;padding:16px 20px;border:2px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.04);margin-bottom:11px;transition:all .3s;}
+.rev-opt.ringer{border-color:var(--gold);background:rgba(201,146,42,.12);}
+.rev-opt.fooled{border-color:var(--green);background:rgba(42,96,72,.1);}
+.rev-top{display:flex;align-items:flex-start;gap:13px;}
+.rev-letter{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);
+  display:flex;align-items:center;justify-content:center;font-size:.88rem;font-weight:700;
+  color:rgba(255,255,255,.55);flex-shrink:0;}
+.rev-opt.ringer .rev-letter{background:var(--gold);color:var(--ink);}
+.rev-text{font-size:.95rem;line-height:1.6;font-style:italic;color:rgba(255,255,255,.85);flex:1;}
+.rev-meta{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);
+  display:flex;gap:10px;flex-wrap:wrap;}
+.rtag{font-size:.68rem;font-weight:600;padding:3px 9px;border-radius:8px;}
+.rtag-gold{background:rgba(201,146,42,.25);color:var(--goldL);}
+.rtag-green{background:rgba(42,96,72,.25);color:#80c8a0;}
+.rtag-gray{background:rgba(255,255,255,.1);color:rgba(255,255,255,.55);}
+
+/* scores */
+.score-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:9px;margin-bottom:20px;}
+.score-card{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);
+  border-radius:9px;padding:13px 16px;display:flex;align-items:center;gap:12px;}
+.score-card.lead{border-color:var(--gold);background:rgba(201,146,42,.1);}
+.sc-team{font-weight:700;font-size:.88rem;}
+.sc-pts{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;
+  color:var(--goldL);margin-left:auto;}
+.sc-delta{font-size:.72rem;color:rgba(255,255,255,.4);margin-top:1px;}
+
+/* ── FINAL ── */
+#s-final{align-items:center;justify-content:center;text-align:center;}
+.final-wrap{padding:36px 20px;max-width:560px;}
+.trophy{font-size:4.5rem;margin-bottom:14px;}
+.final-title{font-family:'Playfair Display',serif;font-size:2.3rem;font-weight:900;margin-bottom:22px;}
+.final-rows{display:flex;flex-direction:column;gap:8px;margin-bottom:28px;width:100%;max-width:400px;margin-left:auto;margin-right:auto;}
+.final-row{display:flex;align-items:center;justify-content:space-between;
+  background:rgba(255,255,255,.05);border-radius:8px;padding:12px 18px;}
+.final-row.win{background:rgba(201,146,42,.15);border:1.5px solid var(--gold);}
+.final-row .place{font-size:1.1rem;margin-right:8px;}
+.final-row .fn{font-weight:600;}
+.final-row .fp{font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--goldL);}
+
+/* waiting spinner */
+.spinner{width:38px;height:38px;border:3px solid rgba(255,255,255,.1);
+  border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- ═══ LANDING ════════════════════════════════════════ -->
+<div id="s-land" class="screen active">
+  <div class="land-wrap anim">
+    <div class="eyebrow">Of Mice and Men · Argument Critique</div>
+    <div class="big-title">THESIS</div>
+    <div class="big-sub">Throwdown</div>
+    <p class="land-desc">A Wise &amp; Otherwise–style game. Teams rewrite or complete a weak thesis, submit from their Chromebooks, then try to spot the teacher's version among the fakes.</p>
+    <div class="land-btns">
+      <button class="btn btn-gold" onclick="showSetup()">👩‍🏫 Teacher — Create Game</button>
+      <button class="btn btn-outline" onclick="show('s-join')">🎓 Student — Join Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TEACHER SETUP ══════════════════════════════════ -->
+<div id="s-setup" class="screen">
+  <div class="topbar">
+    <div class="logo">Thesis Throwdown</div>
+    <div class="mode-lbl">Teacher Setup</div>
+    <button class="btn btn-outline btn-sm" onclick="show('s-land')">← Back</button>
+  </div>
+  <div class="setup-body anim">
+    <h2>Game Setup</h2>
+    <p class="setup-sub">Pick your rounds, then create a room. Students join with the room code.</p>
+
+    <!-- Teams -->
+    <div class="field-grp">
+      <label>Number of Teams</label>
+      <div class="type-btns" id="team-btns">
+        <button class="tbtn on" onclick="setTeams(4,this)">4 Teams</button>
+        <button class="tbtn" onclick="setTeams(5,this)">5 Teams</button>
+        <button class="tbtn" onclick="setTeams(3,this)">3 Teams</button>
+      </div>
+    </div>
+
+    <!-- Presets -->
+    <div class="field-grp">
+      <label>Presets — click to add</label>
+      <div class="preset-grid" id="preset-grid"></div>
+    </div>
+
+    <!-- Custom round -->
+    <div class="card" style="margin-bottom:20px;">
+      <div style="font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;margin-bottom:13px;">+ Custom Round</div>
+      <div class="field-grp" style="margin-bottom:11px;">
+        <label>Type</label>
+        <div class="type-btns">
+          <button class="tbtn on" id="ct-fix" onclick="setCType('fix',this)">🔧 Fix Weak Thesis</button>
+          <button class="tbtn" id="ct-fill" onclick="setCType('fill',this)">✏️ Fill in Blank</button>
+        </div>
+      </div>
+      <div class="field-grp" style="margin-bottom:11px;">
+        <label id="ct-lbl">Weak Thesis Text</label>
+        <textarea id="ct-text" placeholder="Paste the weak thesis here..."></textarea>
+      </div>
+      <button class="btn btn-gold btn-sm" onclick="addCustom()">Add Round</button>
+    </div>
+
+    <!-- Round list -->
+    <div class="field-grp">
+      <label>Rounds (<span id="rc">0</span>)</label>
+      <div class="rounds-list" id="rounds-list"><div class="no-items">No rounds yet.</div></div>
+    </div>
+
+    <div class="flex-end" style="padding-bottom:32px;">
+      <button class="btn btn-gold" id="create-btn" onclick="createRoom()" disabled>Create Room →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TEACHER LOBBY / GAME CONTROL ═══════════════════ -->
+<div id="s-teacher" class="screen">
+  <div class="topbar">
+    <div class="logo">Thesis Throwdown</div>
+    <div class="pill" id="t-round-pill">Round 1</div>
+    <div class="mode-lbl">Teacher View</div>
+  </div>
+  <div class="prog-bar"><div class="prog-fill" id="t-prog"></div></div>
+  <div class="teacher-body anim">
+
+    <!-- Room code -->
+    <div class="room-code-box" id="t-room-box">
+      <div class="rc-label">Room Code — Students go to this page and enter:</div>
+      <div class="rc-code" id="t-room-code">----</div>
+      <div class="rc-url" id="t-room-url"></div>
+    </div>
+
+    <!-- Current prompt -->
+    <div class="prompt-bar" id="t-prompt-bar">
+      <strong id="t-prompt-type">Prompt</strong>
+      <span id="t-prompt-text"></span>
+    </div>
+
+    <!-- Live submission feed -->
+    <div class="section-title">Live Submissions (<span id="sub-count">0</span> / <span id="sub-total">0</span>)</div>
+    <div class="sub-feed" id="sub-feed"><div class="no-items">Waiting for teams to submit…</div></div>
+
+    <!-- Teacher ringer -->
+    <div class="ringer-wrap">
+      <div class="ringer-lbl">Your Version (the "ringer" — students will try to find this)</div>
+      <textarea id="ringer-input" placeholder="Type your strong version here. Only you see this field."></textarea>
+      <div class="hint">Will be shuffled in anonymously when you advance to voting.</div>
+    </div>
+
+    <div class="phase-btns">
+      <button class="btn btn-outline btn-sm" onclick="confirmReset()">↺ Reset Game</button>
+      <button class="btn btn-gold" id="t-advance-btn" onclick="advancePhase()">Open Voting →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ STUDENT JOIN ════════════════════════════════════ -->
+<div id="s-join" class="screen">
+  <div class="topbar">
+    <div class="logo">Thesis Throwdown</div>
+    <div class="mode-lbl">Student</div>
+    <button class="btn btn-outline btn-sm" onclick="show('s-land')">← Back</button>
+  </div>
+  <div class="join-wrap anim" style="margin:auto;">
+    <h2>Join Game</h2>
+    <p>Enter the 4-letter room code from your teacher's screen.</p>
+    <div class="field-grp">
+      <label>Team Name</label>
+      <input type="text" id="join-team" placeholder="e.g. Team 1" maxlength="20" />
+    </div>
+    <div class="field-grp">
+      <label>Room Code</label>
+      <input type="text" id="join-code" placeholder="ABCD" maxlength="4"
+        oninput="this.value=this.value.toUpperCase()" />
+    </div>
+    <button class="btn btn-gold" style="width:100%;margin-top:8px;" onclick="joinRoom()">Join →</button>
+    <div id="join-err" style="color:#e08080;font-size:.82rem;margin-top:10px;text-align:center;"></div>
+  </div>
+</div>
+
+<!-- ═══ STUDENT SUBMISSION ══════════════════════════════ -->
+<div id="s-student" class="screen">
+  <div class="topbar">
+    <div class="logo">Thesis Throwdown</div>
+    <div class="pill" id="st-round-pill">Round 1</div>
+    <div class="mode-lbl" id="st-team-name">Team</div>
+  </div>
+  <div class="prog-bar"><div class="prog-fill" id="st-prog"></div></div>
+  <div class="student-body anim">
+    <div class="round-hdr">
+      <div class="round-num-disp" id="st-round-lbl">ROUND 1</div>
+    </div>
+    <div class="prompt-disp" id="st-prompt">
+      <span class="ptype" id="st-ptype">Fix this weak thesis</span>
+      <span id="st-ptext"></span>
+    </div>
+
+    <!-- Submission state -->
+    <div id="st-write-state">
+      <div class="field-grp">
+        <label id="st-input-lbl">Your rewritten thesis</label>
+        <textarea id="st-input" placeholder="Write your thesis here..."></textarea>
+      </div>
+      <button class="btn btn-gold" style="width:100%;" onclick="submitAnswer()">Submit →</button>
+    </div>
+    <div id="st-submitted-state" style="display:none;">
+      <div class="submitted-state">
+        <div class="submitted-icon">✅</div>
+        <div class="submitted-msg">Submitted!</div>
+        <div class="submitted-sub">Waiting for the teacher to open voting<span class="waiting-dots"><span>.</span><span>.</span><span>.</span></span></div>
+      </div>
+    </div>
+    <div id="st-waiting-vote" style="display:none;">
+      <div class="submitted-state">
+        <div class="spinner"></div>
+        <div class="submitted-msg">Voting is open!</div>
+        <div class="submitted-sub">Check the projected screen — teacher is recording votes.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ STUDENT VOTE VIEW (optional — students can also vote) ═══ -->
+<div id="s-svote" class="screen">
+  <div class="topbar">
+    <div class="logo">Thesis Throwdown</div>
+    <div class="pill" id="sv-pill">Round 1</div>
+    <div class="mode-lbl" id="sv-team-name">Team</div>
+  </div>
+  <div class="svote-body anim">
+    <div class="prompt-bar" style="margin-bottom:18px;">
+      <strong id="sv-ptype">Prompt</strong>
+      <span id="sv-ptext"></span>
+    </div>
+    <p class="vote-instr">Which one is the teacher's version? Pick one.</p>
+    <div class="opt-list" id="sv-opts"></div>
+    <button class="btn btn-gold" style="width:100%;" id="sv-submit-btn" onclick="submitVote()">Lock In Vote →</button>
+    <div id="sv-voted-msg" style="display:none;" class="submitted-state">
+      <div class="submitted-icon">🗳️</div>
+      <div class="submitted-msg">Vote locked in!</div>
+      <div class="submitted-sub">Wait for the reveal<span class="waiting-dots"><span>.</span><span>.</span><span>.</span></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ REVEAL (projected) ═══════════════════════════════ -->
+<div id="s-reveal" class="screen">
+  <div class="topbar">
+    <div class="logo">Thesis Throwdown</div>
+    <div class="pill" id="rv-pill">Round 1</div>
+    <div class="mode-lbl">Reveal</div>
+  </div>
+  <div class="prog-bar"><div class="prog-fill" id="rv-prog"></div></div>
+  <div class="reveal-body anim">
+    <div class="prompt-bar" style="margin-bottom:18px;">
+      <strong id="rv-ptype">Prompt was</strong>
+      <span id="rv-ptext"></span>
+    </div>
+    <div class="section-title">The Submissions</div>
+    <div id="rv-opts" style="margin-bottom:24px;"></div>
+    <hr class="divider">
+    <div class="section-title">Scores This Round</div>
+    <div class="score-grid" id="rv-round-scores"></div>
+    <div class="section-title" style="margin-top:4px;">Running Totals</div>
+    <div class="score-grid" id="rv-total-scores"></div>
+    <hr class="divider">
+    <div class="flex-end" style="padding-bottom:30px;">
+      <button class="btn btn-outline btn-sm" onclick="show('s-teacher')">← Teacher View</button>
+      <button class="btn btn-gold" id="rv-next-btn" onclick="nextRound()">Next Round →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FINAL ════════════════════════════════════════════ -->
+<div id="s-final" class="screen">
+  <div class="topbar">
+    <div class="logo">Thesis Throwdown</div>
+    <div class="mode-lbl">Game Over</div>
+    <button class="btn btn-outline btn-sm" onclick="confirmReset()">Play Again</button>
+  </div>
+  <div class="final-wrap anim">
+    <div class="trophy">🏆</div>
+    <div class="final-title">Game Over!</div>
+    <div class="final-rows" id="final-rows"></div>
+    <button class="btn btn-gold" onclick="confirmReset()">Play Again</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// WAIT FOR FIREBASE
+// ═══════════════════════════════════════════════════
+function waitForFirebase(cb) {
+  if (window._firebaseReady) { cb(); return; }
+  window.addEventListener('firebase-ready', cb, { once: true });
+}
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let G = {
+  role: null,           // 'teacher' | 'student'
+  roomCode: null,
+  teamName: null,
+  teamIdx: null,
+  numTeams: 4,
+  rounds: [],
+  currentRound: 0,
+  phase: 'submit',      // 'submit' | 'vote' | 'reveal'
+  shuffledOptions: [],  // for current round
+  myVote: null,
+  scores: {},
+  listeners: [],
+};
+
+const PRESETS = [
+  { type:'fix',  text:'Of Mice and Men is about two friends who have a dream but fail to achieve it.', instruction:'' },
+  { type:'fill', text:'', instruction:"In Of Mice and Men, Steinbeck uses _______ to argue that _______, suggesting that _______." },
+  { type:'fix',  text:"Curley's wife is an important character who causes problems in the novel.", instruction:'' },
+  { type:'fill', text:'', instruction:"Although some readers believe _______, Steinbeck's Of Mice and Men ultimately shows that _______." },
+  { type:'fix',  text:"Crooks is a character who experiences racism because of his race.", instruction:'' },
+  { type:'fill', text:'', instruction:"Through _______'s [action/symbol], Steinbeck argues that _______ — suggesting that _______." },
+  { type:'fix',  text:"Lennie has a disability and this causes many problems throughout the story.", instruction:'' },
+  { type:'fix',  text:"George kills Lennie at the end of the novel to save him from a worse death.", instruction:'' },
+  { type:'fill', text:'', instruction:"Steinbeck uses the recurring motif of _______ to show that _______, ultimately arguing that _______." },
+  { type:'fix',  text:"The American Dream is a theme in Of Mice and Men and doesn't work out for the characters.", instruction:'' },
+];
+const PRESET_LABELS = [
+  'Fix: Two friends / dream','Fill: Classic formula',"Fix: Curley's wife",
+  'Fill: Although... counter','Fix: Crooks & racism','Fill: Through [character]…',
+  "Fix: Lennie's disability",'Fix: George kills Lennie','Fill: Motif formula','Fix: American Dream'
+];
+
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function showSetup() {
+  renderPresets();
+  renderRoundList();
+  show('s-setup');
+}
+
+// ═══════════════════════════════════════════════════
+// SETUP
+// ═══════════════════════════════════════════════════
+let setupRounds = [];
+let ctype = 'fix';
+
+function setTeams(n, btn) {
+  G.numTeams = n;
+  document.querySelectorAll('#team-btns .tbtn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function setCType(t, btn) {
+  ctype = t;
+  document.querySelectorAll('#ct-fix, #ct-fill').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('ct-lbl').textContent = t === 'fix' ? 'Weak Thesis Text' : 'Fill-in Instruction (use _______ for blanks)';
+  document.getElementById('ct-text').placeholder = t === 'fix'
+    ? 'Paste the weak thesis here...'
+    : 'e.g. In Of Mice and Men, Steinbeck uses _______ to argue that _______...';
+}
+
+function renderPresets() {
+  document.getElementById('preset-grid').innerHTML = PRESETS.map((p,i) => `
+    <div class="pcard" onclick="addPreset(${i})">
+      <div class="pt ${p.type==='fix'?'badge-fix':'badge-fill'}">${p.type==='fix'?'🔧 Fix':'✏️ Fill'}</div>
+      <div class="pp">${PRESET_LABELS[i]}</div>
+    </div>`).join('');
+}
+
+function addPreset(i) {
+  setupRounds.push({...PRESETS[i]});
+  renderRoundList();
+}
+
+function addCustom() {
+  const text = document.getElementById('ct-text').value.trim();
+  if (!text) { alert('Please enter the prompt text.'); return; }
+  setupRounds.push({ type: ctype, text: ctype==='fix' ? text : '', instruction: ctype==='fill' ? text : '' });
+  document.getElementById('ct-text').value = '';
+  renderRoundList();
+}
+
+function removeRound(i) { setupRounds.splice(i,1); renderRoundList(); }
+
+function renderRoundList() {
+  document.getElementById('rc').textContent = setupRounds.length;
+  const el = document.getElementById('rounds-list');
+  if (!setupRounds.length) { el.innerHTML = '<div class="no-items">No rounds yet.</div>'; }
+  else el.innerHTML = setupRounds.map((r,i) => `
+    <div class="ritem anim">
+      <div class="rnum">${i+1}</div>
+      <div class="ritem-body">
+        <span class="rbadge ${r.type==='fix'?'badge-fix':'badge-fill'}">${r.type==='fix'?'🔧 Fix':'✏️ Fill'}</span>
+        <div class="rprev">${r.type==='fix' ? r.text : r.instruction}</div>
+      </div>
+      <button class="icon-btn" onclick="removeRound(${i})">✕</button>
+    </div>`).join('');
+  document.getElementById('create-btn').disabled = setupRounds.length < 2;
+}
+
+// ═══════════════════════════════════════════════════
+// ROOM CREATION
+// ═══════════════════════════════════════════════════
+function genCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  return Array.from({length:4}, () => chars[Math.floor(Math.random()*chars.length)]).join('');
+}
+
+async function createRoom() {
+  waitForFirebase(async () => {
+    const code = genCode();
+    G.roomCode = code;
+    G.role = 'teacher';
+    G.rounds = setupRounds;
+    G.currentRound = 0;
+    G.scores = {};
+    for (let i = 0; i < G.numTeams; i++) G.scores[`team_${i}`] = 0;
+
+    const roomData = {
+      numTeams: G.numTeams,
+      rounds: G.rounds,
+      currentRound: 0,
+      phase: 'submit',
+      scores: G.scores,
+      created: Date.now(),
+    };
+
+    await _set(_ref(_db, `rooms/${code}`), roomData);
+    document.getElementById('t-room-code').textContent = code;
+    document.getElementById('t-room-url').textContent = window.location.href;
+    renderTeacherView();
+    show('s-teacher');
+    listenTeacher();
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// TEACHER VIEW
+// ═══════════════════════════════════════════════════
+function renderTeacherView() {
+  const r = G.rounds[G.currentRound];
+  const total = G.rounds.length;
+  const cur = G.currentRound + 1;
+
+  document.getElementById('t-round-pill').textContent = `Round ${cur}`;
+  document.getElementById('t-prog').style.width = `${(cur/total)*100}%`;
+  document.getElementById('t-prompt-type').textContent = r.type==='fix' ? '🔧 Fix this weak thesis' : '✏️ Complete this thesis';
+  document.getElementById('t-prompt-text').textContent = r.type==='fix' ? r.text : r.instruction;
+  document.getElementById('ringer-input').value = '';
+  document.getElementById('sub-total').textContent = G.numTeams;
+  document.getElementById('sub-count').textContent = '0';
+  document.getElementById('sub-feed').innerHTML = '<div class="no-items">Waiting for teams to submit…</div>';
+
+  const btn = document.getElementById('t-advance-btn');
+  btn.textContent = 'Open Voting →';
+  btn.onclick = advancePhase;
+}
+
+function listenTeacher() {
+  // Listen for submissions on current round
+  const code = G.roomCode;
+  const r = G.currentRound;
+  const subRef = _ref(_db, `rooms/${code}/submissions/${r}`);
+  const unsub = _onValue(subRef, snap => {
+    const data = snap.val() || {};
+    const subs = Object.values(data);
+    document.getElementById('sub-count').textContent = subs.length;
+    if (subs.length === 0) {
+      document.getElementById('sub-feed').innerHTML = '<div class="no-items">Waiting for teams to submit…</div>';
+    } else {
+      document.getElementById('sub-feed').innerHTML = subs.map(s => `
+        <div class="sub-item">
+          <div class="sub-team">${s.teamName}</div>
+          <div class="sub-text">"${s.text}"</div>
+        </div>`).join('');
+    }
+  });
+  G.listeners.push(unsub);
+
+  // Listen for phase changes (for projected reveal)
+  const phaseRef = _ref(_db, `rooms/${code}/phase`);
+  const unsub2 = _onValue(phaseRef, snap => {
+    const phase = snap.val();
+    if (phase === 'reveal') renderReveal();
+  });
+  G.listeners.push(unsub2);
+}
+
+async function advancePhase() {
+  const code = G.roomCode;
+  const r = G.currentRound;
+
+  // Collect submissions from Firebase
+  const subSnap = await _get(_ref(_db, `rooms/${code}/submissions/${r}`));
+  const subsData = subSnap.val() || {};
+  const subs = Object.values(subsData);
+
+  // Add ringer
+  const ringerText = document.getElementById('ringer-input').value.trim();
+  if (!ringerText) { alert('Please add your teacher version (the ringer) before opening voting.'); return; }
+
+  let opts = subs.map(s => ({ text: s.text, isRinger: false, teamName: s.teamName }));
+  opts.push({ text: ringerText, isRinger: true, teamName: 'Teacher' });
+
+  // Shuffle
+  for (let i = opts.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+
+  G.shuffledOptions = opts;
+
+  // Push options + phase to Firebase
+  await _set(_ref(_db, `rooms/${code}/options/${r}`), opts);
+  await _update(_ref(_db, `rooms/${code}`), { phase: 'vote' });
+
+  renderVoteTeacherView();
+}
+
+function renderVoteTeacherView() {
+  // Teacher sees vote collection UI
+  const code = G.roomCode;
+  const r = G.currentRound;
+  const opts = G.shuffledOptions;
+  const letters = 'ABCDEFGHIJ';
+
+  document.getElementById('t-prompt-type').textContent = '🗳️ Voting is open — teams are voting on their Chromebooks';
+
+  const feed = document.getElementById('sub-feed');
+  feed.innerHTML = `
+    <div style="font-size:.82rem;color:rgba(255,255,255,.45);margin-bottom:10px;">Submissions (shuffled anonymously for students):</div>
+    ${opts.map((o,i) => `
+      <div class="sub-item">
+        <div class="sub-team" style="color:rgba(255,255,255,.4)">${letters[i]}</div>
+        <div class="sub-text">"${o.text}"</div>
+      </div>`).join('')}
+  `;
+
+  // Listen for votes
+  const votesRef = _ref(_db, `rooms/${code}/votes/${r}`);
+  const unsub = _onValue(votesRef, snap => {
+    const data = snap.val() || {};
+    const count = Object.keys(data).length;
+    document.getElementById('sub-count').textContent = count;
+  });
+  G.listeners.push(unsub);
+
+  const btn = document.getElementById('t-advance-btn');
+  btn.textContent = 'Reveal Answers →';
+  btn.onclick = revealAnswers;
+}
+
+async function revealAnswers() {
+  const code = G.roomCode;
+  const r = G.currentRound;
+
+  // Compute scores
+  const votesSnap = await _get(_ref(_db, `rooms/${code}/votes/${r}`));
+  const votesData = votesSnap.val() || {};
+  const opts = G.shuffledOptions;
+  const deltas = {};
+
+  // Init deltas for all teams
+  const subsSnap = await _get(_ref(_db, `rooms/${code}/submissions/${r}`));
+  const subsData = subsSnap.val() || {};
+  Object.values(subsData).forEach(s => { deltas[s.teamName] = 0; });
+
+  Object.values(votesData).forEach(v => {
+    const picked = opts[v.optionIdx];
+    if (picked.isRinger) {
+      deltas[v.teamName] = (deltas[v.teamName] || 0) + 2;
+    } else {
+      deltas[picked.teamName] = (deltas[picked.teamName] || 0) + 1;
+    }
+  });
+
+  // Update scores in Firebase
+  const scoresSnap = await _get(_ref(_db, `rooms/${code}/scores`));
+  const oldScores = scoresSnap.val() || {};
+  const newScores = {...oldScores};
+  Object.entries(deltas).forEach(([team, d]) => {
+    newScores[team] = (newScores[team] || 0) + d;
+  });
+
+  await _set(_ref(_db, `rooms/${code}/scores`), newScores);
+  await _set(_ref(_db, `rooms/${code}/deltas/${r}`), deltas);
+  await _update(_ref(_db, `rooms/${code}`), { phase: 'reveal' });
+
+  G.scores = newScores;
+  renderReveal();
+  show('s-reveal');
+}
+
+async function renderReveal() {
+  const code = G.roomCode;
+  const r = G.currentRound;
+  const total = G.rounds.length;
+  const cur = r + 1;
+  const round = G.rounds[r];
+  const opts = G.shuffledOptions;
+  const letters = 'ABCDEFGHIJ';
+
+  document.getElementById('rv-pill').textContent = `Round ${cur}`;
+  document.getElementById('rv-prog').style.width = `${(cur/total)*100}%`;
+  document.getElementById('rv-ptype').textContent = round.type==='fix' ? '🔧 Weak thesis was' : '✏️ Prompt was';
+  document.getElementById('rv-ptext').textContent = round.type==='fix' ? round.text : round.instruction;
+
+  // Get votes
+  const votesSnap = await _get(_ref(_db, `rooms/${code}/votes/${r}`));
+  const votesData = votesSnap.val() || {};
+  const votesByOpt = {};
+  Object.values(votesData).forEach(v => {
+    if (!votesByOpt[v.optionIdx]) votesByOpt[v.optionIdx] = [];
+    votesByOpt[v.optionIdx].push(v.teamName);
+  });
+
+  document.getElementById('rv-opts').innerHTML = opts.map((o,i) => {
+    const voters = votesByOpt[i] || [];
+    const fooled = !o.isRinger && voters.length > 0;
+    return `
+      <div class="rev-opt ${o.isRinger?'ringer pop':''} ${fooled?'fooled':''}" style="animation-delay:${i*.08}s">
+        <div class="rev-top">
+          <div class="rev-letter">${letters[i]}</div>
+          <div class="rev-text">"${o.text}"</div>
+        </div>
+        <div class="rev-meta">
+          ${o.isRinger ? '<span class="rtag rtag-gold">★ Teacher\'s Version</span>' : `<span class="rtag rtag-gray">${o.teamName}</span>`}
+          ${voters.length ? `<span class="rtag rtag-green">Picked by: ${voters.join(', ')}</span>` : ''}
+          ${o.isRinger && voters.length ? `<span class="rtag rtag-gold">+2 pts → ${voters.join(', ')}</span>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+
+  // Deltas
+  const deltasSnap = await _get(_ref(_db, `rooms/${code}/deltas/${r}`));
+  const deltas = deltasSnap.val() || {};
+  const scoresSnap = await _get(_ref(_db, `rooms/${code}/scores`));
+  const totals = scoresSnap.val() || {};
+
+  const dEntries = Object.entries(deltas).sort((a,b) => b[1]-a[1]);
+  const maxD = Math.max(...Object.values(deltas).map(Number), 0);
+  document.getElementById('rv-round-scores').innerHTML = dEntries.map(([team, d]) => `
+    <div class="score-card ${d===maxD&&maxD>0?'lead':''}">
+      <div><div class="sc-team">${team}</div><div class="sc-delta">This round</div></div>
+      <div class="sc-pts">+${d}</div>
+    </div>`).join('');
+
+  const tEntries = Object.entries(totals).sort((a,b) => b[1]-a[1]);
+  const maxT = Math.max(...Object.values(totals).map(Number), 0);
+  document.getElementById('rv-total-scores').innerHTML = tEntries.map(([team, pts]) => `
+    <div class="score-card ${pts===maxT?'lead':''}">
+      <div><div class="sc-team">${team}</div><div class="sc-delta">Total</div></div>
+      <div class="sc-pts">${pts}</div>
+    </div>`).join('');
+
+  const nextBtn = document.getElementById('rv-next-btn');
+  if (G.currentRound >= G.rounds.length - 1) {
+    nextBtn.textContent = 'Final Scores →';
+    nextBtn.onclick = showFinal;
+  } else {
+    nextBtn.textContent = 'Next Round →';
+    nextBtn.onclick = nextRound;
+  }
+}
+
+async function nextRound() {
+  G.currentRound++;
+  const code = G.roomCode;
+  await _update(_ref(_db, `rooms/${code}`), { currentRound: G.currentRound, phase: 'submit' });
+  renderTeacherView();
+  show('s-teacher');
+  // Reset listeners for new round
+  G.listeners.forEach(u => typeof u === 'function' && u());
+  G.listeners = [];
+  listenTeacher();
+}
+
+async function showFinal() {
+  const code = G.roomCode;
+  const scoresSnap = await _get(_ref(_db, `rooms/${code}/scores`));
+  const totals = scoresSnap.val() || {};
+  const medals = ['🥇','🥈','🥉','4️⃣','5️⃣'];
+  const sorted = Object.entries(totals).sort((a,b) => b[1]-a[1]);
+  document.getElementById('final-rows').innerHTML = sorted.map(([team,pts],i) => `
+    <div class="final-row ${i===0?'win':''} anim" style="animation-delay:${i*.1}s">
+      <span class="place">${medals[i]||i+1+'.'}</span>
+      <span class="fn">${team}</span>
+      <span class="fp">${pts} pts</span>
+    </div>`).join('');
+  await _update(_ref(_db, `rooms/${code}`), { phase: 'final' });
+  show('s-final');
+}
+
+// ═══════════════════════════════════════════════════
+// STUDENT FLOW
+// ═══════════════════════════════════════════════════
+async function joinRoom() {
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  const team = document.getElementById('join-team').value.trim();
+  const err  = document.getElementById('join-err');
+  if (!code || code.length !== 4) { err.textContent = 'Please enter a 4-letter room code.'; return; }
+  if (!team) { err.textContent = 'Please enter your team name.'; return; }
+  err.textContent = '';
+
+  waitForFirebase(async () => {
+    const snap = await _get(_ref(_db, `rooms/${code}`));
+    if (!snap.exists()) { err.textContent = 'Room not found. Check the code and try again.'; return; }
+
+    G.roomCode = code;
+    G.teamName = team;
+    G.role = 'student';
+
+    const data = snap.val();
+    G.rounds = data.rounds;
+    G.currentRound = data.currentRound || 0;
+    G.numTeams = data.numTeams;
+
+    renderStudentView(data);
+    show('s-student');
+    listenStudent();
+  });
+}
+
+function renderStudentView(data) {
+  const r = G.rounds[G.currentRound];
+  const cur = G.currentRound + 1;
+  const total = G.rounds.length;
+
+  document.getElementById('st-round-pill').textContent = `Round ${cur}`;
+  document.getElementById('st-team-name').textContent = G.teamName;
+  document.getElementById('st-round-lbl').textContent = `ROUND ${cur} OF ${total}`;
+  document.getElementById('st-prog').style.width = `${(cur/total)*100}%`;
+  document.getElementById('st-ptype').textContent = r.type==='fix' ? '🔧 Fix this weak thesis' : '✏️ Complete this thesis';
+  document.getElementById('st-ptext').textContent = r.type==='fix' ? r.text : r.instruction;
+  document.getElementById('st-input-lbl').textContent = r.type==='fix' ? 'Your rewritten thesis' : 'Your completed thesis';
+  document.getElementById('st-input').value = '';
+  document.getElementById('st-write-state').style.display = 'block';
+  document.getElementById('st-submitted-state').style.display = 'none';
+  document.getElementById('st-waiting-vote').style.display = 'none';
+  G.myVote = null;
+}
+
+function listenStudent() {
+  const code = G.roomCode;
+  G.listeners.forEach(u => typeof u === 'function' && u());
+  G.listeners = [];
+
+  // Listen for phase changes
+  const unsub = _onValue(_ref(_db, `rooms/${code}/phase`), snap => {
+    const phase = snap.val();
+    if (phase === 'vote') {
+      // Load options and show voting
+      _get(_ref(_db, `rooms/${code}/options/${G.currentRound}`)).then(optSnap => {
+        G.shuffledOptions = optSnap.val() || [];
+        renderStudentVote();
+        show('s-svote');
+      });
+    } else if (phase === 'submit') {
+      // New round
+      _get(_ref(_db, `rooms/${code}`)).then(snap => {
+        const d = snap.val();
+        G.rounds = d.rounds;
+        G.currentRound = d.currentRound;
+        renderStudentView(d);
+        show('s-student');
+      });
+    } else if (phase === 'reveal') {
+      document.getElementById('st-waiting-vote').style.display = 'block';
+    } else if (phase === 'final') {
+      show('s-final');
+    }
+  });
+  G.listeners.push(unsub);
+}
+
+async function submitAnswer() {
+  const text = document.getElementById('st-input').value.trim();
+  if (!text) { alert('Please write your thesis before submitting.'); return; }
+  const code = G.roomCode;
+  const r = G.currentRound;
+
+  await _set(_ref(_db, `rooms/${code}/submissions/${r}/${G.teamName.replace(/\s/g,'_')}`), {
+    teamName: G.teamName, text, timestamp: Date.now()
+  });
+
+  document.getElementById('st-write-state').style.display = 'none';
+  document.getElementById('st-submitted-state').style.display = 'block';
+}
+
+function renderStudentVote() {
+  const r = G.rounds[G.currentRound];
+  const opts = G.shuffledOptions;
+  const letters = 'ABCDEFGHIJ';
+  const cur = G.currentRound + 1;
+
+  document.getElementById('sv-pill').textContent = `Round ${cur}`;
+  document.getElementById('sv-team-name').textContent = G.teamName;
+  document.getElementById('sv-ptype').textContent = r.type==='fix' ? '🔧 Fix this weak thesis' : '✏️ Complete this thesis';
+  document.getElementById('sv-ptext').textContent = r.type==='fix' ? r.text : r.instruction;
+
+  document.getElementById('sv-opts').innerHTML = opts.map((o,i) => `
+    <div class="opt-card anim" id="sv-opt-${i}" style="animation-delay:${i*.07}s" onclick="selectVoteOpt(${i})">
+      <div class="opt-letter">${letters[i]}</div>
+      <div class="opt-text">"${o.text}"</div>
+    </div>`).join('');
+
+  document.getElementById('sv-submit-btn').style.display = 'block';
+  document.getElementById('sv-voted-msg').style.display = 'none';
+  G.myVote = null;
+}
+
+function selectVoteOpt(i) {
+  document.querySelectorAll('.opt-card').forEach(c => c.classList.remove('sel'));
+  document.getElementById(`sv-opt-${i}`).classList.add('sel');
+  G.myVote = i;
+}
+
+async function submitVote() {
+  if (G.myVote === null) { alert('Please select an option first.'); return; }
+  const code = G.roomCode;
+  const r = G.currentRound;
+
+  await _set(_ref(_db, `rooms/${code}/votes/${r}/${G.teamName.replace(/\s/g,'_')}`), {
+    teamName: G.teamName, optionIdx: G.myVote, timestamp: Date.now()
+  });
+
+  // Lock cards
+  document.querySelectorAll('.opt-card').forEach(c => c.classList.add('locked'));
+  document.getElementById('sv-submit-btn').style.display = 'none';
+  document.getElementById('sv-voted-msg').style.display = 'block';
+}
+
+// ═══════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════
+async function confirmReset() {
+  if (!confirm('Reset and start a new game?')) return;
+  if (G.roomCode) await _remove(_ref(_db, `rooms/${G.roomCode}`));
+  G = { role:null, roomCode:null, teamName:null, teamIdx:null, numTeams:4,
+    rounds:[], currentRound:0, phase:'submit', shuffledOptions:[], myVote:null, scores:{}, listeners:[] };
+  setupRounds = [];
+  show('s-land');
+}
+
+// Init
+renderPresets();
+renderRoundList();
+</script>
+</body>
+</html>
